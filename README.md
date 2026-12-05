@@ -1,3 +1,59 @@
+# Solution
+
+A Kotlin and Spring Boot service built around the existing calculator. The code is in `kotlin/`, and the other
+language starters were removed.
+
+You need JDK 25 and a running Docker. Run all commands from `kotlin/`.
+
+## Run
+
+```bash
+./mvnw spring-boot:test-run
+```
+
+This starts Postgres in a Testcontainers container and loads sample data for every plan. The app runs on port 8080.
+
+## Try it
+
+Open Swagger UI at http://localhost:8080/swagger-ui.html, pick an endpoint, click "Try it out", then "Execute". The
+OpenAPI contract is at http://localhost:8080/v3/api-docs.
+
+With curl:
+
+```bash
+curl http://localhost:8080/time-deposits
+curl -X POST http://localhost:8080/time-deposits/balance-updates
+```
+
+The first call lists all deposits with their withdrawals. The second adds a month of interest to each deposit that
+earns it and returns `204`. To use a date other than today, add `?asOfDate=YYYY-MM-DD`.
+
+## Tests
+
+```bash
+./mvnw verify
+```
+
+`TimeDepositCalculatorTest` locks in the original calculator's results with fixed expected values. I wrote it before
+refactoring the calculator. `TimeDepositControllerTest` tests both endpoints against a real Postgres in
+Testcontainers, so Docker must be running.
+
+## Design
+
+Hexagonal architecture, in `org.ikigaidigital`:
+
+- `domain`: the calculator and the interest plans, with no framework code. A new plan is one more entry in
+  `InterestPlan`.
+- `application`: the service and the repository interface it depends on.
+- `web` and `persistence`: the REST controller and the JDBC repository.
+
+The balance update runs in one transaction. It reads and locks deposits in chunks of 1,000, so memory use stays flat
+and two runs at the same time can't overwrite each other.
+
+See [ASSUMPTIONS.md](ASSUMPTIONS.md) for the decisions I made where the brief was unclear.
+
+---
+
 # Time Deposit Refactoring Kata - Take-Home Assignment
 
 ## Background
